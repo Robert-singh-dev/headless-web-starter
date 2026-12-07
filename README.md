@@ -1,4 +1,4 @@
-# Agency Next.js Boilerplate
+# Headless Wordpress Next.js Boilerplate
 
 An empty, reusable Next.js frontend foundation for agency projects using headless WordPress, the WordPress REST API, and ACF Pro Flexible Content.
 
