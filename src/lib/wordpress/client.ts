@@ -1,10 +1,4 @@
-const WORDPRESS_API_URL = process.env.WORDPRESS_API_URL
-  ?.trim()
-  .replace(/\/+$/, "")
-  .replace(/\/wp-json\/wp\/v2$/i, "")
-  .replace(/\/wp-json$/i, "");
-
-const USE_REVALIDATE_CACHE = process.env.WORDPRESS_ENABLE_CACHE === "true";
+const WORDPRESS_API_URL = process.env.WORDPRESS_API_URL?.replace(/\/$/, "");
 
 export class WordPressApiError extends Error {
   constructor(
@@ -16,25 +10,9 @@ export class WordPressApiError extends Error {
   }
 }
 
-export interface WordPressFetchOptions {
-  revalidate?: number;
-  tags?: string[];
-}
-
-function buildAuthHeader(): string | undefined {
-  const user = process.env.WORDPRESS_AUTH_USER?.trim();
-  const password = process.env.WORDPRESS_AUTH_PASSWORD?.trim();
-  if (!user || !password) {
-    return undefined;
-  }
-
-  const credentials = Buffer.from(`${user}:${password}`).toString("base64");
-  return `Basic ${credentials}`;
-}
-
 export async function wordpressFetch<T>(
   endpoint: string,
-  options?: WordPressFetchOptions,
+  options?: { revalidate?: number },
 ): Promise<T> {
   if (!WORDPRESS_API_URL) {
     throw new WordPressApiError(
@@ -45,33 +23,10 @@ export async function wordpressFetch<T>(
   const normalizedEndpoint = endpoint.replace(/^\/+/, "");
   const url = `${WORDPRESS_API_URL}/wp-json/wp/v2/${normalizedEndpoint}`;
 
-  const headers: Record<string, string> = {
-    Accept: "application/json",
-  };
-
-  const authHeader = buildAuthHeader();
-  if (authHeader) {
-    headers.Authorization = authHeader;
-  }
-
-  // Avoid passing both `cache: "no-store"` and `next.revalidate`, which Next.js treats as conflicting.
-  const fetchInit: RequestInit & {
-    next?: { revalidate?: number; tags?: string[] };
-  } =
-    options?.revalidate !== undefined || USE_REVALIDATE_CACHE
-      ? {
-          headers,
-          next: {
-            revalidate: options?.revalidate ?? 60,
-            ...(options?.tags ? { tags: options.tags } : {}),
-          },
-        }
-      : {
-          headers,
-          cache: "no-store",
-        };
-
-  const response = await fetch(url, fetchInit);
+  const response = await fetch(url, {
+    headers: { Accept: "application/json" },
+    next: { revalidate: options?.revalidate ?? 60 },
+  });
 
   if (!response.ok) {
     throw new WordPressApiError(
