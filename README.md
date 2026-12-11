@@ -1,21 +1,20 @@
 # Agency Next.js Headless WordPress Starter
 
-A clean, reusable Next.js 16 (App Router) starter template for agency projects powered by headless WordPress, the WordPress REST API, ACF Pro Flexible Content, and Yoast SEO metadata.
+Reusable Next.js 16 (App Router) starter for headless WordPress projects powered by ACF Pro Flexible Content and the WordPress REST API.
 
 ## Requirements
 
-- Node.js 20.9 or newer
+- Node.js 20.9+
 - npm
-- A WordPress installation with REST API enabled
-- ACF Pro (with REST API enabled for your field groups)
+- WordPress with REST API & ACF Pro (`show_in_rest` enabled on field groups)
 
-## Getting Started
+## Setup
 
 ```bash
 npm install
 ```
 
-Copy `.env.example` to `.env.local` and configure:
+Copy `.env.example` to `.env.local` and update:
 
 ```env
 WORDPRESS_API_URL=https://your-wordpress-domain.com
@@ -26,50 +25,44 @@ WORDPRESS_HOME_PAGE_SLUG=home
 WORDPRESS_REVALIDATE_SECRET=replace-with-a-long-random-secret
 ```
 
-- `WORDPRESS_API_URL` must be your WordPress base URL without `/wp-json`.
-- `WORDPRESS_SECTIONS_FIELD` must match the ACF Flexible Content field **name** returned by the WordPress REST API (fallback checks `page_components`, `page_sections`, and `sections`).
-- For a WordPress static front page, set `WORDPRESS_HOME_PAGE_ID` to its numeric ID; otherwise lookup falls back to `WORDPRESS_HOME_PAGE_SLUG`.
+- `WORDPRESS_API_URL` — WordPress base URL without `/wp-json`.
+- `WORDPRESS_SECTIONS_FIELD` — ACF Flexible Content field **name** returned in REST (`page_components`, `page_sections`, or `sections` are also checked as fallbacks).
+- `WORDPRESS_HOME_PAGE_ID` — numeric ID if WordPress uses a static front page; otherwise `WORDPRESS_HOME_PAGE_SLUG` (`home`) is used.
+- `WORDPRESS_ENABLE_CACHE` — optional `"true"` / `"false"` override (`"use cache"` is enabled automatically in production builds unless `"false"`).
 
-## Run Locally
+Run locally:
 
 ```bash
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+## Add a Project Section
 
-## Project Structure
-
-- `src/app/[[...slug]]/page.tsx` — catch-all WordPress route supporting `/` and nested page paths (`/parent/child`) via `getPageByPath`, wrapped in `<Suspense>` for Next.js 16 `cacheComponents: true`.
-- `src/app/api/revalidate/route.ts` — on-demand `POST /api/revalidate` webhook (`x-revalidate-secret`) invalidating `"wordpress"` tags or paths.
-- `src/components/SectionRenderer.tsx` — renders registered ACF layouts in WordPress order, handling visibility flags (`acf_fc_layout_disabled`, `layout_hidden`) and optional `spacing_group` CSS variables.
-- `src/lib/section-registry.ts` — central map of `acf_fc_layout` names to React components.
-- `src/components/sections/` — put each project-specific section component here (`section-helpers.tsx` provides `SmartLink`, `DynamicHeading`, `resolveSectionImage`, `resolveSectionLink`, and sanitizers).
-- `src/styles/flexible/` — optional per-section CSS/SCSS stylesheets matching each layout.
-- `src/lib/wordpress.ts` & `src/lib/prepare-sections.ts` — WordPress REST client with retry/timeout, batch attachment ID media enrichment (`enrichSectionsMedia`), HTML entity decoding, and Yoast SEO mapping.
-- `src/lib/site-config.ts` — WordPress asset URL and internal link normalizer (`resolveWpAssetUrl`, `normalizeHref`).
-
-## Adding a Project-Specific ACF Section
-
-1. Create the ACF Flexible Content layout in WordPress and enable REST API exposure on its field group.
-2. Create a component in `src/components/sections/` (for example `HeroSection.tsx`) and optional CSS in `src/styles/flexible/`.
-3. Register it in `src/lib/section-registry.ts` using the exact `acf_fc_layout` key returned by WordPress:
+1. Create an ACF Flexible Content layout in WordPress (`show_in_rest` enabled).
+2. Create a React component under `src/components/sections/` accepting `data: BaseSectionData` (with optional CSS in `src/styles/flexible/`).
+3. Register it in `src/lib/section-registry.ts` using the exact `acf_fc_layout` key:
 
 ```ts
 import HeroSection from "@/components/sections/HeroSection";
-import type { BaseSectionData } from "@/types/sections";
+import type { SectionComponent } from "@/lib/section-registry";
 
 export const sectionRegistry: Record<string, SectionComponent> = {
   hero_section: HeroSection,
 };
 ```
 
-Each component receives the ACF layout fields flat via `(data: BaseSectionData)` (same signature as `SectionRenderer`).
+## Key Files
+
+- `src/app/[[...slug]]/page.tsx` — catch-all WordPress page route (`/` and nested slugs) with `<Suspense>` and Yoast metadata.
+- `src/app/api/revalidate/route.ts` — `POST /api/revalidate` webhook (`x-revalidate-secret`).
+- `src/components/SectionRenderer.tsx` & `src/lib/section-registry.ts` — maps ACF layouts to React components.
+- `src/components/sections/section-helpers.tsx` — `SmartLink`, `DynamicHeading`, `resolveSectionImage`, `resolveSectionLink`, sanitizers.
+- `src/lib/wordpress.ts` & `src/lib/prepare-sections.ts` — WordPress REST client, batch media ID enrichment, and SEO helpers.
 
 ## Scripts
 
-- `npm run dev` — start development server
+- `npm run dev` — development server
 - `npm run build` — production build
-- `npm run start` — start production server
-- `npm run lint` — ESLint checks
-- `npm run typecheck` — TypeScript validation
+- `npm run start` — production server
+- `npm run lint` — ESLint
+- `npm run typecheck` — TypeScript check
