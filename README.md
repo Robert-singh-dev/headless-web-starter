@@ -1,4 +1,4 @@
-# Agency Next.js Headless WordPress Starter
+# Next.js Headless WordPress Starter
 
 Reusable Next.js 16 (App Router) starter for headless WordPress projects powered by ACF Pro Flexible Content and the WordPress REST API.
 
